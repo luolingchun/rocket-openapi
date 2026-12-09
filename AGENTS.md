@@ -41,6 +41,10 @@ These are hard requirements. Do not "simplify" them away.
 ## 3. Repository layout
 
 ```text
+AGENTS.md                    agent conventions (this file)
+.agents/RELEASE.md           tool-independent release procedure for humans and agents
+CHANGELOG.md                 release history
+README.md                    user-facing overview
 src/
   lib.rs                     crate root, public exports, openapi_routes!, all HTTP handlers
   openapi.rs                 OpenAPI builder, registration, #[openapi] runtime support
@@ -170,6 +174,10 @@ A change is complete only when **all** of the following hold:
 5. If a requested change conflicts with a rule in section 2, explain the conflict and ask
    before proceeding — do not silently override the constraint.
 6. Keep `.workbuddy/` intact. It stores project-related data, not a temporary cache.
+7. For releases, follow `.agents/RELEASE.md`. A bump changes only `Cargo.toml`, `Cargo.lock`,
+   and `CHANGELOG.md`; do not edit any other file, and do not create commits or tags.
+8. Commit messages use the conventional-commit subject style (`<type>: <short imperative
+   summary>`), in English, single line. Do not commit unless the user asks.
 
 ## 10. Quick reference: settled decisions
 
