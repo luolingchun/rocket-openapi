@@ -61,6 +61,7 @@ tests/                       integration tests (one file per feature area)
 docs/                        nine Zensical documentation pages
 docs/images/                 four rocket brand SVGs
 zensical.toml                documentation site config (TOML, not mkdocs.yml)
+.github/PULL_REQUEST_TEMPLATE.md PR checklist mirroring the CI gates
 .github/workflows/docs.yml   GitHub Pages deployment workflow
 .github/workflows/test.yml   CI on push and pull_request (fmt, three feature sets, docs build)
 .github/workflows/release.yml crates.io publishing and GitHub Release
