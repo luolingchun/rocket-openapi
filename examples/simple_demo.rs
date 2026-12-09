@@ -1,65 +1,28 @@
-//! The smallest example: one Rocket route, one OpenAPI JSON endpoint,
-//! and one Swagger UI page.
-//!
-//! Run with: `cargo run --example simple_demo`
-//! Then open http://localhost:8000/swagger
+//! A minimal API with OpenAPI documentation UIs.
+//! Run with `cargo run --example simple_demo`, then open http://localhost:8000/openapi.
 
-use rocket::response::content::RawHtml;
+use rocket::launch;
 use rocket::serde::json::Json;
-use rocket::{get, launch, routes, State};
-use rocket_openapi::{swagger_ui, OpenApi};
-use serde_json::{json, Value};
+use rocket::serde::{Deserialize, Serialize};
+use rocket_openapi::openapi;
+use rocket_openapi::request::Query;
+use rocket_openapi::rest::get;
+use rocket_openapi::JsonSchema;
 
-#[get("/")]
-fn index() -> &'static str {
-    "Hello from Rocket! Open /swagger to see the API docs."
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+struct BookModel {
+    name: String,
+    age: i64,
 }
 
-#[get("/hello/<name>")]
-fn hello(name: &str) -> Json<Value> {
-    Json(json!({ "message": format!("Hello, {name}!") }))
+#[get("/book")]
+async fn get_book(query: Query<BookModel>) -> Json<BookModel> {
+    println!("{}", serde_json::to_string(&query.0).expect("model is serializable"));
+    Json(query.0)
 }
 
-#[get("/openapi.json")]
-fn openapi(doc: &State<OpenApi>) -> Json<Value> {
-    Json(doc.as_value().clone())
-}
-
-#[get("/swagger")]
-fn swagger() -> RawHtml<String> {
-    swagger_ui("/openapi.json")
-}
-
+#[openapi]
 #[launch]
 fn rocket() -> _ {
-    let mut api = OpenApi::new("Simple Demo API", "0.1.0");
-
-    api.add_operation(
-        "get",
-        "/",
-        json!({
-            "summary": "Index",
-            "responses": { "200": { "description": "Greeting text" } }
-        }),
-    )
-    .add_operation(
-        "get",
-        "/hello/{name}",
-        json!({
-            "summary": "Greet a user by name",
-            "parameters": [{
-                "name": "name",
-                "in": "path",
-                "required": true,
-                "schema": { "type": "string" }
-            }],
-            "responses": {
-                "200": { "description": "JSON greeting" }
-            }
-        }),
-    );
-
-    rocket::build()
-        .manage(api)
-        .mount("/", routes![index, hello, openapi, swagger])
+    rocket::build().mount("/", rocket::routes![get_book])
 }

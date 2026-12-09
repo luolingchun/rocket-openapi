@@ -1,0 +1,203 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v0.1.0); must already exist"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  TAG: ${{ inputs.tag || github.ref_name }}
+  CRATES: >-
+    rocket-openapi-rest
+    rocket-openapi-swagger
+    rocket-openapi-redoc
+    rocket-openapi-rapidoc
+    rocket-openapi-rapipdf
+    rocket-openapi-scalar
+    rocket-openapi-elements
+    rocket-openapi-explorer
+
+jobs:
+  # Validate everything that can be checked before touching crates.io.
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: All crates share one version and tag matches it
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          versions = sorted({p["version"] for p in d["packages"]})
+          if len(versions) != 1:
+              sys.exit("workspace versions differ: " + ", ".join(versions))
+          sys.stdout.write(versions[0])
+          ')"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::tag $TAG does not match workspace version $version"
+            exit 1
+          fi
+          echo "Releasing $TAG"
+
+      - name: All publishable crates have complete metadata
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+          meta = json.loads(subprocess.check_output(
+              ["cargo", "metadata", "--no-deps", "--format-version", "1"]))
+          required = ("description", "license", "repository")
+          bad = []
+          for p in meta["packages"]:
+              for field in required:
+                  if not p.get(field):
+                      bad.append(f"{p['name']}: missing {field}")
+          if bad:
+              print("::error::" + "; ".join(bad))
+              sys.exit(1)
+          print("All", len(meta["packages"]), "crates have publish metadata")
+          PY
+
+      - name: Internal dependencies use exact version pins
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+          meta = json.loads(subprocess.check_output(
+              ["cargo", "metadata", "--no-deps", "--format-version", "1"]))
+          versions = {p["name"]: p["version"] for p in meta["packages"]}
+          bad = []
+          for p in meta["packages"]:
+              for dep in p["dependencies"]:
+                  if dep["name"] in versions and dep.get("path"):
+                      expected = "=" + versions[dep["name"]]
+                      if dep["req"] != expected:
+                          bad.append(
+                              f"{p['name']} -> {dep['name']}: {dep['req']} != {expected}")
+          if bad:
+              print("::error::" + "; ".join(bad))
+              sys.exit(1)
+          print("Internal dependency versions are exactly pinned")
+          PY
+
+  publish:
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Publish member crates
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          for crate in $CRATES; do
+            # cargo publish is not idempotent. Skip versions already on crates.io so a
+            # re-run after a partial failure can resume instead of failing outright.
+            if cargo search "$crate" --limit 1 2>/dev/null | grep -q "^$crate ="; then
+              published="$(cargo search "$crate" --limit 1 2>/dev/null \
+                | sed -n 's/^'"$crate"' = "\([^"]*\)".*/\1/p')"
+              local_version="$(cargo metadata --no-deps --format-version 1 \
+                | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(p["version"] for p in d["packages"] if p["name"]=="'"$crate"'"))')"
+              if [ "$published" = "$local_version" ]; then
+                echo "::notice::$crate $local_version already published, skipping"
+                continue
+              fi
+            fi
+            echo "::group::Publishing $crate"
+            cargo publish -p "$crate" --locked
+            echo "::endgroup::"
+          done
+
+      - name: Wait for crates.io index
+        run: |
+          # The main crate depends on the member crates by version. crates.io's index
+          # is eventually consistent, so poll until every member version is visible.
+          set -euo pipefail
+          for crate in $CRATES; do
+            version="$(cargo metadata --no-deps --format-version 1 \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(p["version"] for p in d["packages"] if p["name"]=="'"$crate"'"))')"
+            for attempt in $(seq 1 30); do
+              if cargo search "$crate" --limit 1 2>/dev/null | grep -q "^$crate = \"$version\""; then
+                echo "$crate $version is indexed"
+                break
+              fi
+              if [ "$attempt" -eq 30 ]; then
+                echo "::error::$crate $version did not appear in the crates.io index"
+                exit 1
+              fi
+              sleep 10
+            done
+          done
+
+      - name: Publish the main crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="$(cargo metadata --no-deps --format-version 1 \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(p["version"] for p in d["packages"] if p["name"]=="rocket-openapi"))')"
+          if cargo search rocket-openapi --limit 1 2>/dev/null | grep -q "^rocket-openapi = \"$version\""; then
+            echo "::notice::rocket-openapi $version already published, skipping"
+          else
+            cargo publish -p rocket-openapi --locked
+          fi
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Create GitHub Release
+        uses: actions/github-script@v7
+        env:
+          RELEASE_TAG: ${{ env.TAG }}
+        with:
+          script: |
+            const tag = process.env.RELEASE_TAG;
+            const { owner, repo } = context.repo;
+            const releases = await github.paginate(github.rest.repos.listReleases, { owner, repo });
+            const existing = releases.find((r) => r.tag_name === tag);
+            if (existing) {
+              core.setFailed(`release ${tag} already exists`);
+              return;
+            }
+            const previous = releases.find((r) => !r.draft && !r.prerelease);
+            const { data: notes } = await github.rest.repos.generateReleaseNotes({
+              owner, repo, tag_name: tag, previous_tag_name: previous?.tag_name,
+            });
+            await github.rest.repos.createRelease({
+              owner, repo, tag_name: tag,
+              name: `rocket-openapi ${tag}`,
+              body: notes.body,
+              prerelease: tag.includes("-"),
+            });
+            core.notice(`created release ${tag}`);
