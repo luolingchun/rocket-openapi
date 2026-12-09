@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to release (e.g. v0.1.1); must already exist"
+        description: "Tag to release (e.g. v0.1.2); must already exist"
         required: true
 
 permissions:
@@ -19,6 +19,15 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   TAG: ${{ inputs.tag || github.ref_name }}
+  CRATES: >-
+    rocket-openapi-rest
+    rocket-openapi-swagger
+    rocket-openapi-redoc
+    rocket-openapi-rapidoc
+    rocket-openapi-rapipdf
+    rocket-openapi-scalar
+    rocket-openapi-elements
+    rocket-openapi-explorer
 
 jobs:
   # Validate everything that can be checked before touching crates.io.
@@ -85,102 +94,57 @@ jobs:
           print("Internal dependency versions are exactly pinned")
           PY
 
-  # Each member crate is an independent job. The needs chain preserves the
-  # dependency order and avoids hammering crates.io's rate limiter in parallel.
-  # A single failed crate can be re-run on its own; the rest then resumes.
-  publish-rest:
+  publish:
     needs: preflight
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi-rest
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
 
-  publish-swagger:
-    needs: publish-rest
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi-swagger
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
 
-  publish-redoc:
-    needs: publish-swagger
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi-redoc
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - uses: Swatinem/rust-cache@v2
 
-  publish-rapidoc:
-    needs: publish-redoc
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi-rapidoc
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - name: Publish all crates in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
 
-  publish-rapipdf:
-    needs: publish-rapidoc
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi-rapipdf
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          publish() {
+            local crate="$1"
+            echo "::group::Publishing $crate"
+            if output="$(cargo publish -p "$crate" --locked 2>&1)"; then
+              echo "$output"
+              echo "::endgroup::"
+              return 0
+            fi
+            echo "$output"
+            echo "::endgroup::"
+            # crates.io versions are immutable. A version that is already there is
+            # the desired end state, so a re-run resumes instead of failing.
+            if grep -q 'already exists on crates.io' <<<"$output"; then
+              echo "::notice::$crate already published, skipping"
+              return 0
+            fi
+            echo "::error::failed to publish $crate"
+            return 1
+          }
 
-  publish-scalar:
-    needs: publish-rapipdf
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi-scalar
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          for crate in $CRATES; do
+            publish "$crate"
+          done
 
-  publish-elements:
-    needs: publish-scalar
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi-elements
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-
-  publish-explorer:
-    needs: publish-elements
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi-explorer
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-
-  # The main crate depends on all eight members by exact version, so it waits
-  # for every member job to finish before publishing.
-  publish-main:
-    needs:
-      - publish-rest
-      - publish-swagger
-      - publish-redoc
-      - publish-rapidoc
-      - publish-rapipdf
-      - publish-scalar
-      - publish-elements
-      - publish-explorer
-    uses: ./.github/workflows/publish-crate.yml
-    with:
-      crate: rocket-openapi
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          # The main crate depends on all members by exact version. Give the index
+          # a short moment to catch up before publishing it.
+          sleep 30
+          publish rocket-openapi
 
   release:
-    needs: publish-main
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
