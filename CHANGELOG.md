@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-09
+
+### Changed
+
+- Reworked the release workflow so each member crate publishes in its own job, chained with
+  `needs` and fanned back in before the main crate. A failed job can be re-run on its own and
+  the remaining crates resume from that point.
+- Publishing is now idempotent via the crates.io HTTP API and waits out rate-limit windows
+  automatically instead of failing on HTTP 429.
+
 ## [0.1.1] - 2026-12-09
 
 ### Added
@@ -31,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
-[Unreleased]: https://github.com/luolingchun/rocket-openapi/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/luolingchun/rocket-openapi/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/luolingchun/rocket-openapi/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/luolingchun/rocket-openapi/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/luolingchun/rocket-openapi/releases/tag/v0.1.0
