@@ -110,23 +110,13 @@ the verification results. The maintainer then commits, merges to `main`, and pus
 
 1. **Preflight** — checks that all nine crates share one version, that the tag matches it,
    and that publish metadata is present.
-2. **Member crates** — `rest` and the seven UI crates each get an independent job chained
-   by `needs` in dependency order. The chain avoids parallel bursts against crates.io's
-   rate limiter, and a single failed job can be re-run on its own to resume the rest.
-3. **Main crate** — one job `needs` all eight members (the fan-in), then publishes
-   `rocket-openapi` once its dependencies are indexed.
-4. **Release** — creates a GitHub Release with auto-generated notes and marks prereleases
+2. **Publish** — one job publishes the eight member crates in dependency order, waits briefly
+   for the index, then publishes the main crate. `cargo publish` output is inspected: an
+   `already exists on crates.io` error is treated as success, so a re-run of a partial
+   release resumes instead of failing. Any other error fails the job.
+3. **Release** — creates a GitHub Release with auto-generated notes and marks prereleases
    when the tag contains `-`.
 
-Each publish job calls the reusable `.github/workflows/publish-crate.yml`, which:
-
-- checks the crates.io HTTP API for an already-published version and skips it (the HTTP
-  API is authoritative; `cargo search` reads a lagging index);
-- retries `cargo publish` on HTTP 429 by parsing the advertised retry time from the error
-  and sleeping until it passes, then re-attempting;
-- treats a concurrent `already exists` result as success so re-runs are idempotent;
-- waits for the version to become visible after publishing, so downstream crates resolve.
-
 Because publishing is irreversible, never delete and re-tag to fix a bad release. Finish
-every local check before the tag is pushed. If a run fails partway, re-run only the failed
-job, or use manual dispatch with the existing tag to resume from the first unpublished crate.
+every local check before the tag is pushed. If a run fails partway, re-run the workflow (or
+use manual dispatch with the existing tag); already-published crates are skipped.

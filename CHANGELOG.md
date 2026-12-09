@@ -11,11 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Reworked the release workflow so each member crate publishes in its own job, chained with
-  `needs` and fanned back in before the main crate. A failed job can be re-run on its own and
-  the remaining crates resume from that point.
-- Publishing is now idempotent via the crates.io HTTP API and waits out rate-limit windows
-  automatically instead of failing on HTTP 429.
+- Publishing is now idempotent: an `already exists on crates.io` error is treated as success,
+  so re-running a partial release resumes instead of failing.
 
 ## [0.1.1] - 2026-12-09
 
