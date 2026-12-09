@@ -1,0 +1,2 @@
+# Keep every Rust source line within 120 characters.
+max_width = 120

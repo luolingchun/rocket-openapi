@@ -27,3 +27,9 @@ scripts/redirect.html
 
 # Uploads in pastebin example.
 examples/pastebin/upload/*
+
+# Zensical build output
+site/
+.cache/
+.venv
+.idea

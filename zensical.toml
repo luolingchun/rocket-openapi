@@ -1,0 +1,95 @@
+[project]
+site_name = "rocket-openapi"
+site_url = "https://luolingchun.github.io/rocket-openapi/"
+site_description = "OpenAPI 3.1 documentation, validation, and offline UIs for Rocket"
+site_author = "llc"
+copyright = "MIT"
+
+docs_dir = "docs"
+site_dir = "site"
+use_directory_urls = true
+
+repo_url = "https://github.com/luolingchun/rocket-openapi"
+repo_name = "GitHub"
+edit_uri = "edit/main/docs"
+
+[project.theme]
+name = "material"
+variant = "modern"
+language = "en"
+logo = "images/logo-blue.svg"
+favicon = "images/logo-blue.svg"
+features = [
+    "navigation.tabs",
+    "navigation.sections",
+    "navigation.instant",
+    "navigation.instant.prefetch",
+    "navigation.tracking",
+    "navigation.top",
+    "navigation.footer",
+    "navigation.path",
+    "search.suggest",
+    "search.highlight",
+    "content.code.copy",
+    "content.code.select",
+    "content.code.annotate",
+    "content.action.edit",
+    "content.action.view",
+    "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+accent = "indigo"
+toggle = { icon = "material/weather-sunny" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+accent = "indigo"
+toggle = { icon = "material/weather-night" }
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.def_list]
+[project.markdown_extensions.footnotes]
+[project.markdown_extensions.md_in_html]
+[project.markdown_extensions.tables]
+[project.markdown_extensions.toc]
+permalink = "⚓︎"
+
+[project.markdown_extensions."pymdownx.magiclink"]
+[project.markdown_extensions.pymdownx.inlinehilite]
+[project.markdown_extensions.pymdownx.highlight]
+linenums = true
+[project.markdown_extensions.pymdownx.smartsymbols]
+[project.markdown_extensions.pymdownx.superfences]
+[project.markdown_extensions.pymdownx.tasklist]
+
+[[project.nav]]
+"Getting Started" = [
+    { "Overview" = "index.md" },
+    { "Installation and Quick Start" = "getting-started.md" },
+]
+
+[[project.nav]]
+"Core Concepts" = [
+    { "Models and Validation" = "models.md" },
+    { "Request Guards" = "request-guards.md" },
+    { "Routes and Method Macros" = "routes.md" },
+]
+
+[[project.nav]]
+"Configuration" = [
+    { "OpenAPI Configuration" = "openapi.md" },
+    { "Documentation UIs" = "ui.md" },
+    { "Deployment" = "deployment.md" },
+]
+
+[[project.nav]]
+"Reference" = [
+    { "API Reference" = "reference.md" },
+]

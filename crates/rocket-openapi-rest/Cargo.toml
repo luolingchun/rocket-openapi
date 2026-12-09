@@ -1,0 +1,16 @@
+[package]
+name = "rocket-openapi-rest"
+version.workspace = true
+edition.workspace = true
+description = "REST route macros for rocket-openapi."
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/rocket-openapi-rest"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full", "extra-traits", "visit-mut"] }

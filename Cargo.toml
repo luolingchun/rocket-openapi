@@ -1,14 +1,58 @@
-[package]
-name = "rocket-openapi"
+[workspace]
+members = [
+    "crates/rocket-openapi-rest",
+    "crates/rocket-openapi-swagger",
+    "crates/rocket-openapi-redoc",
+    "crates/rocket-openapi-elements",
+    "crates/rocket-openapi-explorer",
+    "crates/rocket-openapi-rapidoc",
+    "crates/rocket-openapi-rapipdf",
+    "crates/rocket-openapi-scalar"
+]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/luolingchun/rocket-openapi"
+
+[package]
+name = "rocket-openapi"
+version.workspace = true
+edition.workspace = true
 description = "A simple API framework based on Rocket."
 documentation = "https://docs.rs/rocket-openapi"
-repository = "https://github.com/luolingchun/rocket-openapi"
-license = "MIT"
+license.workspace = true
+repository.workspace = true
 keywords = ["rocket", "openapi", "swagger", "documentation", "web"]
 categories = ["web-programming::http-server"]
 
+[features]
+default = ["swagger"]
+swagger = ["dep:rocket-openapi-swagger"]
+redoc = ["dep:rocket-openapi-redoc"]
+rapidoc = ["dep:rocket-openapi-rapidoc"]
+rapipdf = ["dep:rocket-openapi-rapipdf"]
+scalar = ["dep:rocket-openapi-scalar"]
+elements = ["dep:rocket-openapi-elements"]
+explorer = ["dep:rocket-openapi-explorer"]
+
 [dependencies]
 rocket = { version = "0.5.4", features = ["json"] }
+validator = { version = "0.21", features = ["derive"] }
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+serde_urlencoded = "0.7"
+inventory = "0.3"
+rocket-openapi-rest = { path = "crates/rocket-openapi-rest", version = "=0.1.0" }
+rocket-openapi-swagger = { path = "crates/rocket-openapi-swagger", version = "=0.1.0", optional = true }
+rocket-openapi-redoc = { path = "crates/rocket-openapi-redoc", version = "=0.1.0", optional = true }
+rocket-openapi-elements = { path = "crates/rocket-openapi-elements", version = "=0.1.0", optional = true }
+rocket-openapi-explorer = { path = "crates/rocket-openapi-explorer", version = "=0.1.0", optional = true }
+rocket-openapi-rapidoc = { path = "crates/rocket-openapi-rapidoc", version = "=0.1.0", optional = true }
+rocket-openapi-rapipdf = { path = "crates/rocket-openapi-rapipdf", version = "=0.1.0", optional = true }
+rocket-openapi-scalar = { path = "crates/rocket-openapi-scalar", version = "=0.1.0", optional = true }
+
+[dev-dependencies]
+regex = "1"
