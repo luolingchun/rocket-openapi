@@ -141,7 +141,8 @@ A change is complete only when **all** of the following hold:
   locked by antivirus/indexer). This is transient, not a code defect. Re-run with `-j 1`.
 - In Git Bash, the `zensical` executable is not on `PATH`. Use `python -m zensical ...`.
 - GitHub Actions uses `zensical build` directly after `pip install zensical`.
-- `test.yml` runs on every push and pull_request: fmt, clippy, three feature sets, docs build.
+- `test.yml` runs on pushes to `main` and on every pull_request: fmt, clippy, three feature sets,
+  docs build. Scoping `push` to `main` avoids duplicate runs when a PR branch is pushed.
 - Keep string literals as plain Rust line-continuation strings; a single-argument `concat!` is
   rejected by Clippy's `useless_concat` lint.
 - Before touching assets, note that `site/`, `.cache/`, and `target/` are generated and ignored.
