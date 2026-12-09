@@ -65,6 +65,7 @@ zensical.toml                documentation site config (TOML, not mkdocs.yml)
 .github/workflows/docs.yml   GitHub Pages deployment workflow
 .github/workflows/test.yml   CI on push and pull_request (fmt, three feature sets, docs build)
 .github/workflows/release.yml crates.io publishing and GitHub Release
+.github/workflows/publish-crate.yml reusable single-crate publisher (idempotent, 429-aware)
 ```
 
 ## 4. Public API map
@@ -179,6 +180,11 @@ A change is complete only when **all** of the following hold:
    and `CHANGELOG.md`; do not edit any other file, and do not create commits or tags.
 8. Commit messages use the conventional-commit subject style (`<type>: <short imperative
    summary>`), in English, single line. Do not commit unless the user asks.
+9. Every commit is made on a fresh topic branch cut from an up-to-date `dev`:
+   `git checkout dev` → `git fetch origin dev` → fast-forward to `origin/dev` →
+   `git checkout -b <short-kebab-case-topic>` → commit. Never commit directly on `dev` or
+   `main`. If `dev` has no upstream or the tree is dirty, stop and resolve that first;
+   never commit on the current branch as a shortcut.
 
 ## 10. Quick reference: settled decisions
 
