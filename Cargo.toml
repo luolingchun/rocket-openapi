@@ -11,7 +11,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/luolingchun/rocket-openapi"
@@ -45,14 +45,14 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_urlencoded = "0.7"
 inventory = "0.3"
-rocket-openapi-rest = { path = "crates/rocket-openapi-rest", version = "=0.1.0" }
-rocket-openapi-swagger = { path = "crates/rocket-openapi-swagger", version = "=0.1.0", optional = true }
-rocket-openapi-redoc = { path = "crates/rocket-openapi-redoc", version = "=0.1.0", optional = true }
-rocket-openapi-elements = { path = "crates/rocket-openapi-elements", version = "=0.1.0", optional = true }
-rocket-openapi-explorer = { path = "crates/rocket-openapi-explorer", version = "=0.1.0", optional = true }
-rocket-openapi-rapidoc = { path = "crates/rocket-openapi-rapidoc", version = "=0.1.0", optional = true }
-rocket-openapi-rapipdf = { path = "crates/rocket-openapi-rapipdf", version = "=0.1.0", optional = true }
-rocket-openapi-scalar = { path = "crates/rocket-openapi-scalar", version = "=0.1.0", optional = true }
+rocket-openapi-rest = { path = "crates/rocket-openapi-rest", version = "=0.1.1" }
+rocket-openapi-swagger = { path = "crates/rocket-openapi-swagger", version = "=0.1.1", optional = true }
+rocket-openapi-redoc = { path = "crates/rocket-openapi-redoc", version = "=0.1.1", optional = true }
+rocket-openapi-elements = { path = "crates/rocket-openapi-elements", version = "=0.1.1", optional = true }
+rocket-openapi-explorer = { path = "crates/rocket-openapi-explorer", version = "=0.1.1", optional = true }
+rocket-openapi-rapidoc = { path = "crates/rocket-openapi-rapidoc", version = "=0.1.1", optional = true }
+rocket-openapi-rapipdf = { path = "crates/rocket-openapi-rapipdf", version = "=0.1.1", optional = true }
+rocket-openapi-scalar = { path = "crates/rocket-openapi-scalar", version = "=0.1.1", optional = true }
 
 [dev-dependencies]
 regex = "1"
